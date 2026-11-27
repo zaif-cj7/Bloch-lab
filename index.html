@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bloch Lab: see the qubit</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5f9;--surface:#fff;--ink:#0e1a2b;--muted:#5b6b80;--line:#d5dde8;--a:#0f8f82;--b:#c77a12;--accent:#4f46e5;--on:#fff;--ok:#1a7f4b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1220;--surface:#121d31;--ink:#e8eef8;--muted:#93a3ba;--line:#26344d;--a:#2fd0bd;--b:#f0a53a;--accent:#8b86ff;--ok:#4fd18b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a1220;--surface:#121d31;--ink:#e8eef8;--muted:#93a3ba;--line:#26344d;--a:#2fd0bd;--b:#f0a53a;--accent:#8b86ff;--ok:#4fd18b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Space Grotesk',system-ui,sans-serif;line-height:1.45}
+main{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.9rem;margin:8px 0 4px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 18px;max-width:54ch}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px}
+.card svg{width:100%;height:auto;display:block;cursor:grab;touch-action:pan-y}
+.cap{display:flex;justify-content:space-between;gap:6px;font-size:.8rem;color:var(--muted);padding:2px 6px 0}
+.cap b{color:var(--ink)}
+.xyz{font-size:.74rem;color:var(--muted);padding:0 6px 4px;font-variant-numeric:tabular-nums}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.panel h2{font-size:.95rem;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.panel h2 small{font-weight:400;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 14px;min-height:42px}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.pri{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}
+.seg button.sel[data-q="0"]{background:var(--a);color:#06231f;border-color:var(--a);font-weight:600}
+.seg button.sel[data-q="1"]{background:var(--b);color:#2a1700;border-color:var(--b);font-weight:600}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:38px 1fr 56px;gap:8px;align-items:center;font-size:.85rem}
+.track{position:relative;height:22px;background:var(--bg);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.ideal{position:absolute;inset:0 auto 0 0;background:var(--accent);opacity:.9;transition:width .35s}
+.shots{position:absolute;inset:auto auto 0 0;height:6px;background:var(--b);transition:width .35s}
+.val{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:28px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-size:.8rem}
+#note{margin:14px 2px 0;padding:12px 14px;border-left:4px solid var(--accent);background:var(--surface);border-radius:0 10px 10px 0;font-size:.95rem}
+.hint{color:var(--muted);font-size:.8rem;margin:8px 0 0}
+.goals{display:grid;gap:6px}
+.goal{display:flex;gap:10px;align-items:center;font-size:.88rem;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.goal i{font-style:normal;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:.75rem;flex:none}
+.goal.ok{border-color:var(--ok)}.goal.ok i{background:var(--ok);border-color:var(--ok);color:#fff}
+pre{margin:0;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;white-space:pre}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<h1>Bloch Lab</h1>
+<p class="sub">Two qubits, exact state. Build a circuit, watch each qubit’s arrow, and solve the challenges. Drag a sphere sideways to rotate it.</p>
+
+<div class="grid">
+ <div class="card"><svg id="s0" viewBox="0 0 200 200" role="img" aria-label="Bloch sphere of qubit 0"></svg><div class="cap"><b style="color:var(--a)">q0</b><span id="r0"></span></div><div class="xyz" id="c0"></div></div>
+ <div class="card"><svg id="s1" viewBox="0 0 200 200" role="img" aria-label="Bloch sphere of qubit 1"></svg><div class="cap"><b style="color:var(--b)">q1</b><span id="r1"></span></div><div class="xyz" id="c1"></div></div>
+</div>
+<div id="note" aria-live="polite"></div>
+
+<div class="panel">
+ <h2>Challenges <small id="gcount"></small></h2>
+ <div class="goals" id="goals"></div>
+</div>
+
+<div class="panel">
+ <h2>Build a circuit</h2>
+ <div class="row seg" id="seg"><button data-q="0" class="sel">q0</button><button data-q="1">q1</button><span class="hint" style="margin:0">Target qubit</span></div>
+ <div class="row" id="gates" style="margin-top:10px"></div>
+ <div class="row" style="margin-top:10px"><span class="hint" style="margin:0">Rotate by</span><input type="range" id="ang" min="15" max="360" step="15" value="90" aria-label="Rotation angle"><b id="angv">90°</b></div>
+ <div class="row" id="rots" style="margin-top:8px"></div>
+ <div class="row" style="margin-top:10px"><button data-cx="0,1">CNOT: q0 controls q1</button><button data-cx="1,0">CNOT: q1 controls q0</button></div>
+ <div class="chips" id="hist"></div>
+ <div class="row" style="margin-top:10px"><button id="undo">Undo</button><button id="reset">Reset</button><button id="bell">Load Bell state</button></div>
+</div>
+
+<div class="panel">
+ <h2>Measurement probabilities <small>bit order c1c0</small></h2>
+ <div class="bars" id="bars"></div>
+ <div class="row" style="margin-top:12px"><button class="pri" id="run">Run 1024 shots</button><span class="hint" id="shotinfo"></span></div>
+ <p class="hint">Purple bars are exact. The amber line is one sampled run, so it wobbles like real counts.</p>
+ <h2 style="margin-top:14px">Statevector <small>amplitude and phase</small></h2>
+ <pre id="amps"></pre>
+</div>
+
+<div class="panel">
+ <h2>Qiskit code <small><button id="copy" style="min-height:32px;padding:4px 10px">Copy</button></small></h2>
+ <pre id="code"></pre>
+</div>
+</main>
+<script>
+const S=Math.SQRT1_2,Z0=[0,0];
+const G={H:[[[S,0],[S,0]],[[S,0],[-S,0]]],X:[[Z0,[1,0]],[[1,0],Z0]],Y:[[Z0,[0,-1]],[[0,1],Z0]],Z:[[[1,0],Z0],[Z0,[-1,0]]],S:[[[1,0],Z0],[Z0,[0,1]]],T:[[[1,0],Z0],[Z0,[S,S]]]};
+function mat(o){if(o.g!=='R')return G[o.g];const t=o.a*Math.PI/360,c=Math.cos(t),s=Math.sin(t);
+ return o.ax==='x'?[[[c,0],[0,-s]],[[0,-s],[c,0]]]:o.ax==='y'?[[[c,0],[-s,0]],[[s,0],[c,0]]]:[[[c,-s],Z0],[Z0,[c,s]]];}
+const cm=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],ad=(a,b)=>[a[0]+b[0],a[1]+b[1]];
+let hist=[],sel=0;
+function sim(h){let p=[[1,0],Z0,Z0,Z0];for(const o of h){p=p.map(x=>x.slice());
+ if(o.g){const m=mat(o),k=o.q;for(let i=0;i<4;i++)if(!(i>>k&1)){const j=i|1<<k,a=p[i],b=p[j];p[i]=ad(cm(m[0][0],a),cm(m[0][1],b));p[j]=ad(cm(m[1][0],a),cm(m[1][1],b));}}
+ else{const[c,t]=o.cx;for(let i=0;i<4;i++)if((i>>c&1)&&!(i>>t&1)){const j=i|1<<t;[p[i],p[j]]=[p[j],p[i]];}}}
+ return p;}
+function bloch(p,k){let r=[0,0],z=0;for(let i=0;i<4;i++)if(!(i>>k&1)){const a=p[i],b=p[i|1<<k];r=ad(r,cm(a,[b[0],-b[1]]));z+=a[0]**2+a[1]**2-b[0]**2-b[1]**2;}
+ return[2*r[0],-2*r[1],z];}
+const R=78,C=100;let az=.6,el=.38;
+const pr=(x,y,z)=>{const xr=x*Math.cos(az)-y*Math.sin(az),yr=x*Math.sin(az)+y*Math.cos(az);return[C+R*xr,C-R*(z*Math.cos(el)-yr*Math.sin(el))];};
+function build(id,col){const L=(a,b,c,d,e,f)=>{const p=pr(a,b,c),q=pr(d,e,f);return`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="var(--line)" stroke-width="1.2"/>`};
+ const T=(x,y,z,t,dx,dy)=>{const p=pr(x,y,z);return`<text x="${p[0]+dx}" y="${p[1]+dy}" font-size="11" fill="var(--muted)" text-anchor="middle">${t}</text>`};
+ document.getElementById(id).innerHTML=`<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+ <ellipse cx="${C}" cy="${C}" rx="${R}" ry="${R*Math.sin(el)}" fill="none" stroke="var(--line)" stroke-dasharray="3 3"/>
+ ${L(0,0,-1,0,0,1)}${L(-1,0,0,1,0,0)}${L(0,-1,0,0,1,0)}
+ ${T(0,0,1,'|0⟩',0,-8)}${T(0,0,-1,'|1⟩',0,16)}${T(1,0,0,'x',10,4)}${T(0,1,0,'y',10,4)}
+ <line id="${id}l" x1="${C}" y1="${C}" x2="${C}" y2="${C}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>
+ <circle id="${id}t" cx="${C}" cy="${C}" r="6" fill="${col}"/>`;}
+const cur=[[0,0,1],[0,0,1]];
+function draw(k,v){const p=pr(...v),id='s'+k,l=document.getElementById(id+'l'),t=document.getElementById(id+'t');l.setAttribute('x2',p[0]);l.setAttribute('y2',p[1]);t.setAttribute('cx',p[0]);t.setAttribute('cy',p[1]);}
+function buildAll(){build('s0','var(--a)');build('s1','var(--b)');draw(0,cur[0]);draw(1,cur[1]);}
+buildAll();
+['s0','s1'].forEach(id=>{const e=document.getElementById(id);let x0=null;
+ e.addEventListener('pointerdown',ev=>{x0=ev.clientX;e.setPointerCapture(ev.pointerId);});
+ e.addEventListener('pointermove',ev=>{if(x0===null)return;az+=(ev.clientX-x0)*.012;x0=ev.clientX;buildAll();});
+ e.addEventListener('pointerup',()=>x0=null);e.addEventListener('pointercancel',()=>x0=null);});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tween(k,to){const from=cur[k].slice(),t0=performance.now();cancelAnimationFrame(tween['a'+k]);
+ const step=now=>{const u=reduce?1:Math.min((now-t0)/380,1),e=1-(1-u)**3,v=from.map((f,i)=>f+(to[i]-f)*e);cur[k]=v;draw(k,v);if(u<1)tween['a'+k]=requestAnimationFrame(step);};
+ tween['a'+k]=requestAnimationFrame(step);}
+const bars=document.getElementById('bars');
+bars.innerHTML=[0,1,2,3].map(i=>`<div class="bar"><span>|${i.toString(2).padStart(2,'0')}⟩</span><div class="track"><div class="ideal" id="i${i}"></div><div class="shots" id="h${i}"></div></div><span class="val" id="v${i}"></span></div>`).join('');
+let shotData=null;
+const near=(a,b)=>a.every((x,i)=>Math.abs(x-b[i])<.02),pp=p=>p.map(a=>a[0]**2+a[1]**2);
+const GOALS=[['Point q0 along −x (the |−⟩ state)',(p,b)=>near(b[0],[-1,0,0])],['Point q0 along +y (the |+i⟩ state)',(p,b)=>near(b[0],[0,1,0])],
+ ['Put q0 halfway between +x and +y',(p,b)=>near(b[0],[.707,.707,0])],['Flip both qubits to |1⟩ (outcome 11 is 100%)',p=>pp(p)[3]>.999],['Entangle the qubits (arrow length 0)',(p,b)=>Math.hypot(...b[0])<.02]];
+const solved=new Set();
+const lab=o=>o.cx?'CNOT q'+o.cx[0]+'→q'+o.cx[1]:o.g==='R'?'R'+o.ax+'('+o.a+'°) on q'+o.q:o.g+' on q'+o.q;
+function qk(){const L=['from qiskit import QuantumCircuit','qc = QuantumCircuit(2, 2)'];
+ for(const o of hist)L.push(o.cx?`qc.cx(${o.cx[0]}, ${o.cx[1]})`:o.g==='R'?`qc.r${o.ax}(${(o.a*Math.PI/180).toFixed(4)}, ${o.q})`:`qc.${o.g.toLowerCase()}(${o.q})`);
+ L.push('qc.measure(0, 0)','qc.measure(1, 1)');return L.join('\n');}
+function render(){const p=sim(hist),pr2=pp(p),b=[bloch(p,0),bloch(p,1)];
+ b.forEach((v,k)=>{tween(k,v);document.getElementById('r'+k).textContent='arrow length '+Math.hypot(...v).toFixed(2);document.getElementById('c'+k).textContent='x '+v[0].toFixed(2)+'   y '+v[1].toFixed(2)+'   z '+v[2].toFixed(2);});
+ pr2.forEach((x,i)=>{document.getElementById('i'+i).style.width=(x*100)+'%';document.getElementById('v'+i).textContent=(x*100).toFixed(1)+'%';document.getElementById('h'+i).style.width=shotData?(shotData[i]/1024*100)+'%':'0%';});
+ document.getElementById('amps').textContent=p.map((a,i)=>{const m=Math.hypot(a[0],a[1]),ph=m<1e-9?0:Math.round(Math.atan2(a[1],a[0])*180/Math.PI);const f=x=>(x<0?'−':'+')+Math.abs(x).toFixed(3);return'|'+i.toString(2).padStart(2,'0')+'⟩  '+f(a[0])+' '+f(a[1])+'i   '+(m**2*100).toFixed(1).padStart(5)+'%  phase '+ph+'°';}).join('\n');
+ document.getElementById('hist').innerHTML=hist.length?hist.map(o=>`<span class="chip">${lab(o)}</span>`).join(''):'<span class="hint">No gates yet. Both qubits start in |0⟩.</span>';
+ document.getElementById('code').textContent=qk();
+ const len=Math.hypot(...b[0]),ent=1-len*len;let n;
+ if(ent>.97)n='<b>Maximally entangled.</b> Neither qubit has a direction of its own, so the arrows vanish. Measure one qubit and you instantly know the other.';
+ else if(ent>.03)n='<b>Partly entangled ('+Math.round(ent*100)+'%).</b> The arrows are shorter than the sphere’s radius because each qubit is only partly defined on its own.';
+ else if(b.some(v=>Math.abs(v[2])<.98))n='<b>Superposition.</b> At least one arrow points away from the poles, so measuring gives a random result with probabilities shown below.';
+ else n='<b>Basis state.</b> Every arrow points straight up (|0⟩) or down (|1⟩), so measurement is certain.';
+ document.getElementById('note').innerHTML=n;
+ GOALS.forEach((g,i)=>{if(g[1](p,b))solved.add(i);});
+ document.getElementById('goals').innerHTML=GOALS.map((g,i)=>`<div class="goal${solved.has(i)?' ok':''}"><i>${solved.has(i)?'✓':i+1}</i><span>${g[0]}</span></div>`).join('');
+ document.getElementById('gcount').textContent=solved.size+' of '+GOALS.length+' solved';}
+const push=o=>{hist.push(o);shotData=null;render();};
+const gr=document.getElementById('gates');
+Object.keys(G).forEach(g=>{const e=document.createElement('button');e.textContent=g;e.onclick=()=>push({g,q:sel});gr.appendChild(e);});
+const rr=document.getElementById('rots'),ang=document.getElementById('ang');
+['x','y','z'].forEach(ax=>{const e=document.createElement('button');e.textContent='R'+ax;e.onclick=()=>push({g:'R',ax,a:+ang.value,q:sel});rr.appendChild(e);});
+ang.oninput=()=>document.getElementById('angv').textContent=ang.value+'°';
+document.querySelectorAll('[data-cx]').forEach(e=>e.onclick=()=>push({cx:e.dataset.cx.split(',').map(Number)}));
+document.querySelectorAll('#seg button').forEach(e=>e.onclick=()=>{sel=+e.dataset.q;document.querySelectorAll('#seg button').forEach(x=>x.classList.toggle('sel',x===e));});
+document.getElementById('undo').onclick=()=>{hist.pop();shotData=null;render();};
+document.getElementById('reset').onclick=()=>{hist=[];shotData=null;document.getElementById('shotinfo').textContent='';render();};
+document.getElementById('bell').onclick=()=>{hist=[{g:'H',q:0},{cx:[0,1]}];shotData=null;render();};
+document.getElementById('copy').onclick=async e=>{try{await navigator.clipboard.writeText(qk());e.target.textContent='Copied';}catch(x){e.target.textContent='Select and copy';}setTimeout(()=>e.target.textContent='Copy',1500);};
+document.getElementById('run').onclick=()=>{const p=pp(sim(hist)),c=[0,0,0,0];
+ for(let s=0;s<1024;s++){let r=Math.random(),i=0;while(i<3&&r>p[i]){r-=p[i];i++;}c[i]++;}
+ shotData=c;document.getElementById('shotinfo').textContent=c.map((n,i)=>n?i.toString(2).padStart(2,'0')+': '+n:'').filter(Boolean).join('   ');render();};
+render();
+</script>
+</body>
+</html>
